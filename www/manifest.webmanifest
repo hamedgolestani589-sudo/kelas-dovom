@@ -1,0 +1,11 @@
+{
+  "name": "کلاس دوم",
+  "short_name": "کلاس دوم",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fff7df",
+  "theme_color": "#b8e6df",
+  "icons": []
+}
