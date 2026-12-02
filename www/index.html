@@ -26,10 +26,15 @@ h1{font-size:25px;margin:0 0 4px} .sub{font-size:12px;color:#718096}
 .chapter{background:#fff;border:2px solid #eee9ff;border-radius:17px;padding:14px;text-align:right;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .chapter small{color:#8791a3;display:block;margin-top:5px}
 .progress{height:9px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:8px 0}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#91d8c7,#b6a9ff);border-radius:20px}
-.question{font-size:19px;line-height:2;margin:15px 0;text-align:right}
+.question{font-size:19px;line-height:2;margin:15px 0;text-align:right;direction:rtl}
 .question.ltr{direction:ltr;text-align:left}
-.choices{display:grid;gap:10px}.choice{padding:14px;border-radius:16px;background:#f5f3ff;text-align:right;border:2px solid transparent;line-height:1.7}
-.choice.ltr{direction:ltr;text-align:left}.choice.correct{border-color:#65c7a5;background:#e3f8ee}.choice.wrong{border-color:#f29bab;background:#fff0f1}
+.question bdi{unicode-bidi:isolate}
+.choices{display:grid;gap:10px}
+.choice{padding:14px;border-radius:16px;background:#f5f3ff;text-align:right;border:2px solid transparent;line-height:1.7;display:flex;align-items:flex-start;gap:9px;direction:rtl}
+.choice.ltr{direction:ltr;text-align:left}
+.choice-number{direction:ltr;unicode-bidi:isolate;flex:0 0 auto}
+.choice-text{unicode-bidi:isolate;flex:1;min-width:0}
+.choice.correct{border-color:#65c7a5;background:#e3f8ee}.choice.wrong{border-color:#f29bab;background:#fff0f1}
 .feedback{margin-top:13px;padding:13px;border-radius:15px;line-height:1.8;background:#fff5d8;font-size:14px}
 .actions{display:flex;gap:9px;margin-top:15px;flex-wrap:wrap}.primary{background:#8ed8c7;padding:12px 17px;border-radius:15px;font-weight:bold}.secondary{background:#ece9ff;padding:12px 17px;border-radius:15px}
 .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:13px 0}.stat{background:#f6f4ff;padding:12px 8px;border-radius:16px;text-align:center}.stat b{font-size:21px;display:block}.muted{color:#7c8798;font-size:12px;line-height:1.8}
@@ -47,21 +52,37 @@ let state={screen:"home",subject:null,chapter:0,q:0,answers:[],score:0};
 const saved=JSON.parse(localStorage.getItem("kelas2-progress")||'{"done":{},"scores":{},"total":0}');
 
 let musicOn=false, audioCtx=null, melodyTimer=null, noteIndex=0;
-const melody=[523.25,659.25,783.99,659.25,587.33,698.46,783.99,698.46,523.25,587.33,659.25,587.33];
+// ملودی اصلیِ شاد و تند کودکانه، بی‌کلام و با ریتم پرجنب‌وجوش
+const melody=[783.99,987.77,1174.66,987.77,880,1046.5,1318.51,1046.5,783.99,987.77,1567.98,1318.51,1174.66,1046.5,987.77,880,1046.5,1318.51,1567.98,1318.51,1174.66,1046.5,987.77,783.99];
+const bass=[196,196,220,220,174.61,174.61,196,196];
+const chords=[[392,493.88,587.33],[349.23,440,523.25],[293.66,369.99,440],[329.63,392,493.88]];
+function softTone(freq,when,duration,volume,wave="sine"){
+ const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+ osc.type=wave;osc.frequency.setValueAtTime(freq,when);
+ gain.gain.setValueAtTime(0.0001,when);
+ gain.gain.exponentialRampToValueAtTime(volume,when+0.012);
+ gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+ osc.connect(gain);gain.connect(audioCtx.destination);
+ osc.start(when);osc.stop(when+duration+0.02);
+}
 function playNote(){
  if(!musicOn||!audioCtx)return;
- const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
- osc.type="sine";osc.frequency.value=melody[noteIndex%melody.length];noteIndex++;
- gain.gain.setValueAtTime(0.0001,audioCtx.currentTime);
- gain.gain.exponentialRampToValueAtTime(0.035,audioCtx.currentTime+.04);
- gain.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+.42);
- osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.44);
+ const now=audioCtx.currentTime, beat=noteIndex%melody.length;
+ softTone(melody[beat],now,.145,.035,"triangle");
+ if(beat%3===0){
+  const chord=chords[Math.floor(beat/6)%chords.length];
+  chord.forEach((f,i)=>softTone(f,now+i*.008,.34,.006,"sine"));
+ }
+ if(beat%2===0)softTone(bass[Math.floor(beat/3)%bass.length],now,.19,.018,"sine");
+ // ضرب نرم و کوتاه برای حس ریتم شاد، بدون صدای خشن
+ if(beat%4===0)softTone(1567.98,now,.045,.009,"sine");
+ noteIndex++;
 }
 function toggleMusic(){
  if(!musicOn){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC){alert("پخش موسیقی در این مرورگر پشتیبانی نمی‌شود.");return;}
-  audioCtx=audioCtx||new AC();audioCtx.resume();musicOn=true;playNote();melodyTimer=setInterval(playNote,480);
+  audioCtx=audioCtx||new AC();audioCtx.resume();musicOn=true;playNote();melodyTimer=setInterval(playNote,180);
   $("musicBtn").textContent="🎵 موسیقی: روشن";
  }else{
   musicOn=false;clearInterval(melodyTimer);$("musicBtn").textContent="🎵 موسیقی: خاموش";
@@ -83,10 +104,14 @@ function openSubject(id){state.subject=id;state.screen="chapters";const s=DATA.s
 function fa(n){return n.toLocaleString("fa-IR")}
 function startStage(i){state.chapter=i;state.q=0;state.answers=[];state.screen="quiz";renderQ()}
 function renderQ(){
- const s=DATA.subjects.find(x=>x.id===state.subject), qs=DATA.questions[state.subject][state.chapter], item=qs[state.q], ltr=s.direction==="ltr";
- const selected=state.answers[state.q];const pct=(state.q/5)*100;
+ const s=DATA.subjects.find(x=>x.id===state.subject);
+ const qs=DATA.questions[state.subject][state.chapter];
+ const item=qs[state.q];
+ const ltr=s.direction==="ltr";
+ const selected=state.answers[state.q];
+ const pct=(state.q/5)*100;
  $("app").innerHTML=`<div class="topline"><div><b>${s.emoji} ${s.name}</b><div class="muted">${s.chapters[state.chapter]} • پرسش ${fa(state.q+1)} از ۵</div></div><button class="back" onclick="openSubject('${s.id}')">بازگشت به فصل‌ها</button></div>
- <div class="progress"><i style="width:${pct}%"></i></div><section class="panel"><div class="muted">⭐ هر پاسخ درست = ۱۰ امتیاز</div><div class="question ${ltr?"ltr":""}">${esc(item[0])}</div><div class="choices">${item[1].map((c,i)=>`<button class="choice ${ltr?"ltr":""} ${selected!==undefined&&i===item[2]?"correct":""} ${selected===i&&i!==item[2]?"wrong":""}" ${selected!==undefined?"disabled":""} onclick="answer(${i})">${fa(i+1)}. ${esc(c)}</button>`).join("")}</div>
+ <div class="progress"><i style="width:${pct}%"></i></div><section class="panel"><div class="muted">⭐ هر پاسخ درست = ۱۰ امتیاز</div><div class="question ${ltr?"ltr":""}" dir="${ltr?"ltr":"rtl"}"><bdi dir="${ltr?"ltr":"rtl"}">${esc(item[0])}</bdi></div><div class="choices">${item[1].map((c,i)=>`<button class="choice ${ltr?"ltr":""} ${selected!==undefined&&i===item[2]?"correct":""} ${selected===i&&i!==item[2]?"wrong":""}" ${selected!==undefined?"disabled":""} onclick="answer(${i})"><span class="choice-number" dir="ltr">${fa(i+1)}.</span><bdi class="choice-text" dir="${ltr?"ltr":"rtl"}">${esc(c)}</bdi></button>`).join("")}</div>
  ${selected!==undefined?`<div class="feedback">${selected===item[2]?"آفرین! پاسخ درست است 🌟":"اشکالی ندارد؛ با تمرین بهتر می‌شوی 💪"}<br>${esc(item[3])}</div>`:""}
  <div class="actions">${state.q>0?`<button class="secondary" onclick="prevQ()">سؤال قبلی</button>`:""}${selected!==undefined?`<button class="primary" onclick="nextQ()">${state.q===4?"پایان مرحله":"سؤال بعدی ←"}</button>`:""}</div></section>`;
 }
