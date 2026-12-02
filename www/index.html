@@ -27,11 +27,11 @@ h1{font-size:25px;margin:0 0 4px} .sub{font-size:12px;color:#718096}
 .chapter small{color:#8791a3;display:block;margin-top:5px}
 .progress{height:9px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:8px 0}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#91d8c7,#b6a9ff);border-radius:20px}
 .question{font-size:19px;line-height:2;margin:15px 0;text-align:right;direction:rtl}
-.question.ltr{direction:ltr;text-align:left}
+.question.ltr{direction:rtl;text-align:left}
 .question bdi{unicode-bidi:isolate}
 .choices{display:grid;gap:10px}
 .choice{padding:14px;border-radius:16px;background:#f5f3ff;text-align:right;border:2px solid transparent;line-height:1.7;display:flex;align-items:flex-start;gap:9px;direction:rtl}
-.choice.ltr{direction:ltr;text-align:left}
+.choice.ltr{direction:rtl;text-align:right}
 .choice-number{direction:ltr;unicode-bidi:isolate;flex:0 0 auto}
 .choice-text{direction:rtl;text-align:right;unicode-bidi:isolate;flex:1;min-width:0}
 .choice.correct{border-color:#65c7a5;background:#e3f8ee}.choice.wrong{border-color:#f29bab;background:#fff0f1}
@@ -67,11 +67,11 @@ function softTone(freq,when,duration,volume,wave="sine"){
 function playNote(){
  if(!musicOn||!audioCtx)return;
  const now=audioCtx.currentTime, beat=noteIndex%melody.length;
- softTone(melody[beat],now,.34,.025,"triangle");
+ softTone(melody[beat],now,.20,.030,"triangle");
  if(beat%4===0){
   const chord=chords[Math.floor(beat/4)%chords.length];
-  chord.forEach((f,i)=>softTone(f,now+i*.018,1.25,.008,"sine"));
-  softTone(chord[0]/2,now,.72,.012,"sine");
+  chord.forEach((f,i)=>softTone(f,now+i*.012,.72,.007,"sine"));
+  softTone(chord[0]/2,now,.42,.010,"sine");
  }
  noteIndex++;
 }
@@ -79,7 +79,7 @@ function toggleMusic(){
  if(!musicOn){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC){alert("پخش موسیقی در این مرورگر پشتیبانی نمی‌شود.");return;}
-  audioCtx=audioCtx||new AC();audioCtx.resume();musicOn=true;playNote();melodyTimer=setInterval(playNote,360);
+  audioCtx=audioCtx||new AC();audioCtx.resume();musicOn=true;playNote();melodyTimer=setInterval(playNote,220);
   $("musicBtn").textContent="🎵 موسیقی: روشن";
  }else{
   musicOn=false;clearInterval(melodyTimer);$("musicBtn").textContent="🎵 موسیقی: خاموش";
@@ -108,7 +108,7 @@ function renderQ(){
  const selected=state.answers[state.q];
  const pct=(state.q/5)*100;
  $("app").innerHTML=`<div class="topline"><div><b>${s.emoji} ${s.name}</b><div class="muted">${s.chapters[state.chapter]} • پرسش ${fa(state.q+1)} از ۵</div></div><button class="back" onclick="openSubject('${s.id}')">بازگشت به فصل‌ها</button></div>
- <div class="progress"><i style="width:${pct}%"></i></div><section class="panel"><div class="muted">⭐ هر پاسخ درست = ۱۰ امتیاز</div><div class="question ${ltr?"ltr":""}" dir="${ltr?"ltr":"rtl"}"><bdi dir="${ltr?"ltr":"rtl"}">${esc(item[0])}</bdi></div><div class="choices">${item[1].map((c,i)=>`<button class="choice ${ltr?"ltr":""} ${selected!==undefined&&i===item[2]?"correct":""} ${selected===i&&i!==item[2]?"wrong":""}" ${selected!==undefined?"disabled":""} onclick="answer(${i})"><span class="choice-number" dir="ltr">${fa(i+1)}.</span><bdi class="choice-text" dir="rtl">${esc(c)}</bdi></button>`).join("")}</div>
+ <div class="progress"><i style="width:${pct}%"></i></div><section class="panel"><div class="muted">⭐ هر پاسخ درست = ۱۰ امتیاز</div><div class="question ${ltr?"ltr":""}" dir="${ltr?"ltr":"rtl"}"><bdi dir="rtl">${esc(item[0])}</bdi></div><div class="choices">${item[1].map((c,i)=>`<button class="choice ${ltr?"ltr":""} ${selected!==undefined&&i===item[2]?"correct":""} ${selected===i&&i!==item[2]?"wrong":""}" ${selected!==undefined?"disabled":""} onclick="answer(${i})"><span class="choice-number" dir="ltr">${fa(i+1)}.</span><bdi class="choice-text" dir="rtl">${esc(c)}</bdi></button>`).join("")}</div>
  ${selected!==undefined?`<div class="feedback">${selected===item[2]?"آفرین! پاسخ درست است 🌟":"اشکالی ندارد؛ با تمرین بهتر می‌شوی 💪"}<br>${esc(item[3])}</div>`:""}
  <div class="actions">${state.q>0?`<button class="secondary" onclick="prevQ()">سؤال قبلی</button>`:""}${selected!==undefined?`<button class="primary" onclick="nextQ()">${state.q===4?"پایان مرحله":"سؤال بعدی ←"}</button>`:""}</div></section>`;
 }
