@@ -28,10 +28,10 @@ h1{font-size:25px;margin:0 0 4px} .sub{font-size:12px;color:#718096}
 .progress{height:9px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:8px 0}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#91d8c7,#b6a9ff);border-radius:20px}
 .question{font-size:19px;line-height:2;margin:15px 0;text-align:right;direction:rtl}
 .question.ltr{direction:rtl;text-align:left}
-.question bdi{unicode-bidi:isolate}
+.question bdi{unicode-bidi:isolate}.math-expression{direction:ltr;unicode-bidi:isolate;display:inline-block;white-space:nowrap}.choice-text.math-number{direction:ltr;text-align:left;unicode-bidi:isolate}
 .choices{display:grid;gap:10px}
 .choice{padding:14px;border-radius:16px;background:#f5f3ff;text-align:right;border:2px solid transparent;line-height:1.7;display:flex;align-items:flex-start;gap:9px;direction:rtl}
-.choice.ltr{direction:rtl;text-align:right}
+.choice.ltr{direction:ltr;text-align:left;flex-direction:row-reverse;justify-content:flex-start}.choice.ltr .choice-number{order:0;margin-inline-start:0}.choice.ltr .choice-text{direction:ltr;text-align:left}
 .choice-number{direction:ltr;unicode-bidi:isolate;flex:0 0 auto}
 .choice-text{direction:rtl;text-align:right;unicode-bidi:isolate;flex:1;min-width:0}
 .choice.correct{border-color:#65c7a5;background:#e3f8ee}.choice.wrong{border-color:#f29bab;background:#fff0f1}
@@ -93,8 +93,9 @@ function renderQ(){
  const ltr=s.direction==="ltr";
  const selected=state.answers[state.q];
  const pct=(state.q/10)*100;
+ const questionHTML=esc(item[0]).replace(/([۰-۹0-9]+\s*[+\-−×÷]\s*[۰-۹0-9]+)/g,'<bdi class="math-expression" dir="ltr">$1</bdi>');
  $("app").innerHTML=`<div class="topline"><div><b>${s.emoji} ${s.name}</b><div class="muted">${s.chapters[state.chapter]} • پرسش ${fa(state.q+1)} از ۱۰</div></div><button class="back" onclick="openSubject('${s.id}')">بازگشت به فصل‌ها</button></div>
- <div class="progress"><i style="width:${pct}%"></i></div><section class="panel"><div class="muted">⭐ هر پاسخ درست = ۱۰ امتیاز</div><div class="question ${ltr?"ltr":""}" dir="${ltr?"ltr":"rtl"}"><bdi dir="rtl">${esc(item[0])}</bdi></div><div class="choices">${item[1].map((c,i)=>`<button class="choice ${ltr?"ltr":""} ${selected!==undefined&&i===item[2]?"correct":""} ${selected===i&&i!==item[2]?"wrong":""}" ${selected!==undefined?"disabled":""} onclick="answer(${i})"><span class="choice-number" dir="ltr">${fa(i+1)}.</span><bdi class="choice-text" dir="rtl">${esc(c)}</bdi></button>`).join("")}</div>
+ <div class="progress"><i style="width:${pct}%"></i></div><section class="panel"><div class="muted">⭐ هر پاسخ درست = ۱۰ امتیاز</div><div class="question ${ltr?"ltr":""}" dir="${ltr?"ltr":"rtl"}"><bdi dir="rtl">${questionHTML}</bdi></div><div class="choices">${item[1].map((c,i)=>`<button class="choice ${ltr?"ltr":""} ${selected!==undefined&&i===item[2]?"correct":""} ${selected===i&&i!==item[2]?"wrong":""}" ${selected!==undefined?"disabled":""} onclick="answer(${i})"><span class="choice-number" dir="ltr">${fa(i+1)}.</span><bdi class="choice-text ${ltr && /^[۰-۹0-9]+$/.test(c.trim())?"math-number":""}" dir="${ltr?"ltr":"rtl"}">${esc(c)}</bdi></button>`).join("")}</div>
  ${selected!==undefined?`<div class="feedback">${selected===item[2]?"آفرین! پاسخ درست است 🌟":"اشکالی ندارد؛ با تمرین بهتر می‌شوی 💪"}<br>${esc(item[3])}</div>`:""}
  <div class="actions">${state.q>0?`<button class="secondary" onclick="prevQ()">سؤال قبلی</button>`:""}${selected!==undefined?`<button class="primary" onclick="nextQ()">${state.q===9?"پایان مرحله":"سؤال بعدی ←"}</button>`:""}</div></section>`;
 }
