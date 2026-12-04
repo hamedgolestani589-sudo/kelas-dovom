@@ -78,7 +78,32 @@ function home(){
  state.screen="home";
  $("app").innerHTML=`<section class="hero"><h2>سلام قهرمان کوچولو! 🌟</h2><p>یک درس را انتخاب کن، مرحله‌ها را بگذران و ستاره جمع کن. هر مرحله ۱۰ پرسش چهارگزینه‌ای دارد. پاسخ‌ها در جایگاه‌های مختلف قرار می‌گیرند.</p></section>
  <div class="grid">${DATA.subjects.map(s=>`<button class="subject ${s.id}" onclick="openSubject('${s.id}')"><span class="emoji">${s.emoji}</span><strong>${s.name}</strong><small>${s.chapters.length} مرحله • ${doneCount(s.id)} مرحله کامل</small></button>`).join("")}</div>
+ <button class="subject" style="width:100%;margin-top:12px;background:linear-gradient(120deg,#fff1d2,#e7e1ff);border:2px solid #fff" onclick="openBookLibrary()"><span class="emoji">📚</span><strong>فایل کتاب‌ها</strong><small>مشاهدهٔ شش کتاب، فصل‌ها و درس‌ها</small></button>
  <section class="panel" style="margin-top:15px"><b>📊 کارنامه‌ی من</b><div class="statgrid"><div class="stat"><b>${saved.total}</b><span class="muted">امتیاز کل</span></div><div class="stat"><b>${Object.values(saved.done).filter(Boolean).length}</b><span class="muted">مرحله کامل</span></div><div class="stat"><b>${DATA.subjects.length}</b><span class="muted">درس</span></div></div><button class="secondary" onclick="report()">دیدن نقاط قوت و ضعف</button></section>`;
+}
+let resumeAfterBooks=false;
+function pauseMusicForBooks(){
+ const music=$("bgMusic");
+ resumeAfterBooks=resumeAfterBooks || musicOn;
+ if(musicOn){music.pause();musicOn=false;$("musicBtn").textContent="🎵 موسیقی: خاموش";}
+}
+async function restoreMusicAfterBooks(){
+ if(!resumeAfterBooks)return;
+ resumeAfterBooks=false;
+ try{await $("bgMusic").play();musicOn=true;$("musicBtn").textContent="🎵 موسیقی: روشن";}catch(e){musicOn=false;$("musicBtn").textContent="🎵 موسیقی: خاموش";}
+}
+function openBookLibrary(){
+ pauseMusicForBooks();state.screen="books";
+ $("app").innerHTML=`<div class="topline"><div><h2>📚 کتابخانهٔ کتاب‌ها</h2><div class="muted">یکی از شش کتاب را انتخاب کن.</div></div><button class="back" onclick="homeFromBooks()">⌂ خانه</button></div><div class="chapter-list">${DATA.subjects.map(b=>`<button class="chapter" onclick="openBook('${b.id}')"><span><b>${b.emoji} ${b.name}</b><small>${fa(b.chapters.length)} فصل در این کتاب</small></span><span>📖</span></button>`).join("")}</div>`;
+}
+function homeFromBooks(){home();restoreMusicAfterBooks();}
+function openBook(id){
+ const b=DATA.subjects.find(x=>x.id===id);state.book=id;state.screen="book-chapters";
+ $("app").innerHTML=`<div class="topline"><div><h2>${b.emoji} ${b.name}</h2><div class="muted">فصل‌های کتاب؛ هر فصل جداگانه</div></div><button class="back" onclick="openBookLibrary()">بازگشت به کتاب‌ها</button></div><div class="chapter-list">${b.chapters.map((c,i)=>`<button class="chapter" onclick="openBookChapter('${id}',${i})"><span><b>فصل ${fa(i+1)}: ${c}</b><small>مشاهدهٔ این بخش از کتاب</small></span><span>📄</span></button>`).join("")}</div>`;
+}
+function openBookChapter(id,i){
+ const b=DATA.subjects.find(x=>x.id===id), name=b.chapters[i];state.screen="book-detail";
+ $("app").innerHTML=`<div class="topline"><div><h2>${b.emoji} ${b.name}</h2><div class="muted">فصل ${fa(i+1)}</div></div><button class="back" onclick="openBook('${id}')">بازگشت به فصل‌ها</button></div><section class="panel"><div style="font-size:38px;text-align:center">📖</div><h3 style="text-align:center">${esc(name)}</h3><p class="muted" style="text-align:center">این بخش به‌صورت جداگانه در کتابخانه نمایش داده شده است.</p><button class="secondary" style="width:100%" onclick="openBook('${id}')">بازگشت به فهرست فصل‌ها</button></section>`;
 }
 function doneCount(id){return DATA.subjects.find(s=>s.id===id).chapters.filter((_,i)=>saved.done[id+"-"+i]).length}
 function openSubject(id){state.subject=id;state.screen="chapters";const s=DATA.subjects.find(x=>x.id===id);
